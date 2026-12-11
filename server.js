@@ -28,6 +28,10 @@ app.use('/images', (req, res) => {
 const client = new MongoClient(process.env.MONGODB_URI);
 let db;
 
+app.get('/', (req, res) => {
+  res.send('After School Classes API is running');
+});
+
 app.get('/lessons', async (req, res) => {
   try {
     const lessons = await db.collection('lesson').find({}).toArray();
