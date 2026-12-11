@@ -1,8 +1,8 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const path = require('path');                      
-const { MongoClient } = require('mongodb');
+const path = require('path');
+const { MongoClient, ObjectId } = require('mongodb');  
 
 const app = express();
 app.use(cors());
@@ -34,6 +34,43 @@ app.get('/lessons', async (req, res) => {
     res.json(lessons);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch lessons' });
+  }
+});
+
+// save a new order
+app.post('/orders', async (req, res) => {
+  try {
+    const { name, phone, items } = req.body;
+    if (!name || !phone || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'name, phone and items are required' });
+    }
+    const order = { name, phone, items, createdAt: new Date() };
+    const result = await db.collection('order').insertOne(order);
+    res.status(201).json({ insertedId: result.insertedId });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save order' });
+  }
+});
+
+// update any attribute of a lesson
+app.put('/lessons/:id', async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid lesson id' });
+    }
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+    const result = await db.collection('lesson').updateOne(
+      { _id: new ObjectId(req.params.id) },
+      { $set: req.body }
+    );
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ error: 'Lesson not found' });
+    }
+    res.json({ message: 'Lesson updated' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update lesson' });
   }
 });
 
