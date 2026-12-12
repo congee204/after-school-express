@@ -5,10 +5,12 @@ const path = require('path');
 const { MongoClient, ObjectId } = require('mongodb');
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+const client = new MongoClient(process.env.MONGODB_URI);
+let db;
 
-// logger middleware (runs for every request)
+// Middleware
+
+// logger middleware (first, so it runs for every request, including failed ones)
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
@@ -16,6 +18,9 @@ app.use((req, res, next) => {
   });
   next();
 });
+
+app.use(cors());
+app.use(express.json());
 
 // static file middleware for lesson images
 app.use('/images', express.static(path.join(__dirname, 'images')));
@@ -25,13 +30,13 @@ app.use('/images', (req, res) => {
   res.status(404).json({ error: 'Image not found' });
 });
 
-const client = new MongoClient(process.env.MONGODB_URI);
-let db;
+// Routes
 
 app.get('/', (req, res) => {
   res.send('After School Classes API is running');
 });
 
+// return all lessons
 app.get('/lessons', async (req, res) => {
   try {
     const lessons = await db.collection('lesson').find({}).toArray();
@@ -103,13 +108,17 @@ app.get('/enrolment/:lessonid', async (req, res) => {
   }
 });
 
-// error-handling middleware: handles bad JSON bodies and unexpected errors
+// Error handling
+
+// handles bad JSON bodies and unexpected errors
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON in request body' });
   }
   res.status(500).json({ error: 'Something went wrong' });
 });
+
+// Start the server
 
 const PORT = process.env.PORT || 3000;
 
