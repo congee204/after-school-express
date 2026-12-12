@@ -103,6 +103,14 @@ app.get('/enrolment/:lessonid', async (req, res) => {
   }
 });
 
+// error-handling middleware: handles bad JSON bodies and unexpected errors
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON in request body' });
+  }
+  res.status(500).json({ error: 'Something went wrong' });
+});
+
 const PORT = process.env.PORT || 3000;
 
 client.connect()
