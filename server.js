@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { MongoClient, ObjectId } = require('mongodb');  
+const { MongoClient, ObjectId } = require('mongodb');
 
 const app = express();
 app.use(cors());
@@ -75,6 +75,31 @@ app.put('/lessons/:id', async (req, res) => {
     res.json({ message: 'Lesson updated' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update lesson' });
+  }
+});
+
+// number of spaces already purchased for one lesson
+app.get('/enrolment/:lessonid', async (req, res) => {
+  try {
+    const lessonId = req.params.lessonid;
+    if (!ObjectId.isValid(lessonId)) {
+      return res.status(400).json({ error: 'Invalid lesson id' });
+    }
+    const orders = await db.collection('order')
+      .find({ 'items.lessonID': lessonId })
+      .toArray();
+
+    let enrolment = 0;
+    orders.forEach(order => {
+      order.items.forEach(item => {
+        if (item.lessonID === lessonId) {
+          enrolment += item.spaces;
+        }
+      });
+    });
+    res.json({ lessonID: lessonId, enrolment: enrolment });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to get enrolment' });
   }
 });
 
