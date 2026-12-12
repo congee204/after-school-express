@@ -46,6 +46,29 @@ app.get('/lessons', async (req, res) => {
   }
 });
 
+// NEW: search lessons by topic, location, price or space (e.g. /search?q=hen)
+app.get('/search', async (req, res) => {
+  try {
+    const query = (req.query.q || '').trim().toLowerCase();
+    const lessons = await db.collection('lesson').find({}).toArray();
+
+    // empty search returns every lesson
+    if (query === '') {
+      return res.json(lessons);
+    }
+
+    const results = lessons.filter(lesson =>
+      lesson.topic.toLowerCase().includes(query) ||
+      lesson.location.toLowerCase().includes(query) ||
+      String(lesson.price).includes(query) ||
+      String(lesson.space).includes(query)
+    );
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to search lessons' });
+  }
+});
+
 // save a new order
 app.post('/orders', async (req, res) => {
   try {
