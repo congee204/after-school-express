@@ -46,7 +46,7 @@ app.get('/lessons', async (req, res) => {
   }
 });
 
-// NEW: search lessons by topic, location, price or space (e.g. /search?q=hen)
+// search lessons by topic, location, price or space (e.g. /search?q=hen)
 app.get('/search', async (req, res) => {
   try {
     const query = (req.query.q || '').trim().toLowerCase();
